@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ai
 
+import com.google.gson.Gson
+import com.movtery.zalithlauncher.setting.launcherMMKV
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,28 +44,53 @@ data class AiMessage(
 }
 
 /**
- * 内置 AI 会话，状态保存在单例中，这样切换页面不会丢失聊天记录
+ * 内置 AI 会话，状态保存在单例中，这样切换页面不会丢失聊天记录；
+ * 最近 [HISTORY_LIMIT] 条消息会写入本地，重启后仍能接着聊。
  */
 object AiChatSession {
+    private const val HISTORY_KEY = "aiChatHistory"
+    private const val HISTORY_LIMIT = 40
+
+    private val gson = Gson()
+
     private val _messages = MutableStateFlow<List<AiMessage>>(emptyList())
     val messages: StateFlow<List<AiMessage>> = _messages.asStateFlow()
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
+    init {
+        _messages.value = loadHistory()
+    }
+
+    private fun loadHistory(): List<AiMessage> = runCatching {
+        launcherMMKV().decodeString(HISTORY_KEY)
+            ?.let { raw -> gson.fromJson(raw, Array<AiMessage>::class.java)?.toList() }
+    }.getOrNull().orEmpty().takeLast(HISTORY_LIMIT)
+
+    private fun persist() {
+        runCatching {
+            launcherMMKV().encode(HISTORY_KEY, gson.toJson(_messages.value))
+        }
+    }
+
+    private fun append(vararg messages: AiMessage) {
+        _messages.update { current -> (current + messages).takeLast(HISTORY_LIMIT) }
+        persist()
+    }
+
     fun clear() {
         _messages.value = emptyList()
+        persist()
     }
 
     /** AI 维护中时，直接在会话里给出提示，不发任何请求 */
     private fun maintenanceNotice() {
-        _messages.update {
-            it + AiMessage(AiMessage.Role.SYSTEM, AiAssistant.MAINTENANCE_MESSAGE)
-        }
+        append(AiMessage(AiMessage.Role.SYSTEM, AiAssistant.MAINTENANCE_MESSAGE))
     }
 
     fun addSystem(text: String) {
-        _messages.update { it + AiMessage(AiMessage.Role.SYSTEM, text) }
+        append(AiMessage(AiMessage.Role.SYSTEM, text))
     }
 
     /**
@@ -82,7 +109,7 @@ object AiChatSession {
             return
         }
 
-        _messages.update { it + AiMessage(AiMessage.Role.USER, prompt) }
+        append(AiMessage(AiMessage.Role.USER, prompt))
         _busy.value = true
         try {
             val result = withContext(Dispatchers.IO) {
@@ -97,11 +124,9 @@ object AiChatSession {
             }
             when (result) {
                 is AxAiClient.AiResult.Success ->
-                    _messages.update { it + AiMessage(AiMessage.Role.ASSISTANT, result.text) }
+                    append(AiMessage(AiMessage.Role.ASSISTANT, result.text))
                 is AxAiClient.AiResult.Failure ->
-                    _messages.update {
-                        it + AiMessage(AiMessage.Role.ASSISTANT, result.message, isError = true)
-                    }
+                    append(AiMessage(AiMessage.Role.ASSISTANT, result.message, isError = true))
                 AxAiClient.AiResult.Maintenance -> maintenanceNotice()
             }
         } finally {
@@ -123,13 +148,13 @@ object AiChatSession {
             return
         }
 
-        _messages.update {
-            it + AiMessage(
+        append(
+            AiMessage(
                 AiMessage.Role.USER,
                 crashMessage?.takeIf { message -> message.isNotBlank() }
                     ?: "Game saya crash. Tolong analisis log terakhir dan beri solusi."
             )
-        }
+        )
         _busy.value = true
         try {
             val result = withContext(Dispatchers.IO) {
@@ -139,11 +164,9 @@ object AiChatSession {
             }
             when (result) {
                 is AxAiClient.AiResult.Success ->
-                    _messages.update { it + AiMessage(AiMessage.Role.ASSISTANT, result.text) }
+                    append(AiMessage(AiMessage.Role.ASSISTANT, result.text))
                 is AxAiClient.AiResult.Failure ->
-                    _messages.update {
-                        it + AiMessage(AiMessage.Role.ASSISTANT, result.message, isError = true)
-                    }
+                    append(AiMessage(AiMessage.Role.ASSISTANT, result.message, isError = true))
                 AxAiClient.AiResult.Maintenance -> maintenanceNotice()
             }
         } finally {
