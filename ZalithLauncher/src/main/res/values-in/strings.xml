@@ -1941,6 +1941,6 @@
     <string name="ai_key_missing_title">Build ini belum punya kunci AI</string>
     <string name="ai_key_missing_body">Tambahkan secret AX_AI_KEY di GitHub Actions (Settings → Secrets and variables → Actions), lalu build ulang. Build lokal juga bisa menaruh kunci di file .ax_ai_key.txt di root proyek.</string>
     <string name="guide_main_ai_title">Kenalan sama AI bawaan</string>
-    <string name="guide_main_ai_body">Tombol kilau membuka asisten yang sudah tahu daftar versi, mod, dan log crash kamu. Tanya apa saja soal menjalankan Minecraft di HP ini.</string>
+    <string name="guide_main_ai_text">Tombol kilau membuka asisten yang sudah tahu daftar versi, mod, dan log crash kamu. Tanya apa saja soal menjalankan Minecraft di HP ini.</string>
 </resources>
 
