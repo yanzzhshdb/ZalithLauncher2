@@ -59,6 +59,7 @@ import com.movtery.guide.NextTip
 import com.movtery.guide.NodeClickMode
 import com.movtery.guide.rememberGuide
 import com.movtery.zalithlauncher.BuildKeys
+import com.movtery.zalithlauncher.ai.AiAssistant
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.guide.overlays.MainVersionGuideOverlay
 import com.movtery.zalithlauncher.ui.theme.NorxAccentStripe
@@ -171,6 +172,15 @@ private fun rememberMainGuides() = rememberGuide(holeShape = MaterialTheme.shape
                 stringResource(R.string.home_add_version_card)
             )
         )
+    }
+    if (AiAssistant.isAvailable()) {
+        entry(GuideKeys.Main.Step.AiAssistant) { scope ->
+            GuideCard(
+                scope = scope,
+                title = stringResource(R.string.guide_main_ai_title),
+                body = stringResource(R.string.guide_main_ai_text)
+            )
+        }
     }
 }
 

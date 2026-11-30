@@ -3568,5 +3568,7 @@
     <string name="ai_copied">Copied</string>
     <string name="ai_key_missing_title">This build has no AI key</string>
     <string name="ai_key_missing_body">Add the AX_AI_KEY secret in GitHub Actions (Settings → Secrets and variables → Actions), then rebuild. Local builds can also put the key in .ax_ai_key.txt at the project root.</string>
+    <string name="guide_main_ai_title">Meet the built-in AI</string>
+    <string name="guide_main_ai_body">The sparkle button opens an assistant that already knows your versions, mods and crash logs. Ask it anything about running Minecraft on this device.</string>
 </resources>
 

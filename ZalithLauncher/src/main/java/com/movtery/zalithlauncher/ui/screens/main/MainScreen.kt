@@ -93,6 +93,8 @@ import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.guide.GuideSide
+import com.movtery.guide.guideNode
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.activities.showAiChat
 import com.movtery.zalithlauncher.ui.androidText
@@ -101,6 +103,7 @@ import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.MiniMusicPlayer
 import com.movtery.zalithlauncher.ui.components.TextRailItem
 import com.movtery.zalithlauncher.ui.components.WhatsNewDialog
+import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.guide.sendStartGuideOnce
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NavStateHost
@@ -533,6 +536,10 @@ private fun <E: TitledNavKey> TopBar(
 
                 if (AiAssistant.isAvailable()) {
                     TopBarRailItem(
+                        modifier = Modifier.guideNode(
+                            key = GuideKeys.Main.Step.AiAssistant,
+                            preferSide = GuideSide.End
+                        ),
                         selected = false,
                         painter = painterResource(R.drawable.ic_norx_ai),
                         text = stringResource(R.string.ai_assistant_title),

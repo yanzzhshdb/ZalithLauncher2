@@ -30,7 +30,7 @@ sealed interface GuideKeys : GuideKey {
 
     /** 主界面引导 */
     data object Main : Keys {
-        override val version = 2
+        override val version = 3
 
         sealed interface Step : GuideKey {
             /** 添加账号入口 */
@@ -41,6 +41,8 @@ sealed interface GuideKeys : GuideKey {
             data object CardDrag : Step
             /** 卡片化自定义主界面引导 */
             data object CardTip : Step
+            /** AI 助手入口 */
+            data object AiAssistant : Step
         }
     }
 
