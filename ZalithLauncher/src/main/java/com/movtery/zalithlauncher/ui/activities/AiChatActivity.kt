@@ -23,7 +23,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -47,11 +51,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ai.AiChatSession
+import com.movtery.zalithlauncher.ai.AxAiClient
 import com.movtery.zalithlauncher.ui.base.BaseAppCompatActivity
 import com.movtery.zalithlauncher.ui.screens.main.ai.AiChatPanel
+import com.movtery.zalithlauncher.ui.theme.NorxTokens
 import com.movtery.zalithlauncher.ui.theme.ZalithLauncherTheme
 import com.movtery.zalithlauncher.ui.theme.backgroundColor
+import com.movtery.zalithlauncher.ui.theme.norxAccentBrush
+import com.movtery.zalithlauncher.ui.theme.norxPanelColor
 import com.movtery.zalithlauncher.ui.theme.onBackgroundColor
+import com.movtery.zalithlauncher.ui.theme.onCardColor
 import dagger.hilt.android.AndroidEntryPoint
 
 private const val EXTRA_VERSION_NAME = "EXTRA_VERSION_NAME"
@@ -83,11 +92,19 @@ class AiChatActivity : BaseAppCompatActivity() {
                     containerColor = backgroundColor(),
                     contentColor = onBackgroundColor(),
                     topBar = {
-                        ChatTopBar(
-                            busy = busy,
-                            onShare = { shareLastAnswer(this@AiChatActivity) },
-                            onClose = { finish() }
-                        )
+                        Column {
+                            ChatTopBar(
+                                busy = busy,
+                                onShare = { shareLastAnswer(this@AiChatActivity) },
+                                onClose = { finish() }
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(NorxTokens.AccentHeight)
+                                    .background(norxAccentBrush())
+                            )
+                        }
                     }
                 ) { innerPadding ->
                     Column(
@@ -117,15 +134,22 @@ class AiChatActivity : BaseAppCompatActivity() {
 private fun ChatTopBar(busy: Boolean, onShare: () -> Unit, onClose: () -> Unit) {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            containerColor = norxPanelColor(elevated = true),
+            titleContentColor = onCardColor(),
             actionIconContentColor = MaterialTheme.colorScheme.onSurface
         ),
         title = {
-            Text(
-                text = stringResource(R.string.ai_assistant_title),
-                style = MaterialTheme.typography.titleMedium
-            )
+            Column {
+                Text(
+                    text = stringResource(R.string.ai_assistant_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = AxAiClient.MODEL_NAME,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         },
         navigationIcon = {
             IconButton(onClick = onClose) {

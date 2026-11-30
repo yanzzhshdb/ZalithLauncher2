@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ai
 
 import com.google.gson.Gson
+import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.path.GLOBAL_CLIENT
 import com.movtery.zalithlauncher.utils.logging.Logger
 import io.ktor.client.plugins.ClientRequestException
@@ -34,12 +35,15 @@ import java.net.UnknownHostException
 /**
  * AI 客户端
  *
- * 密钥只允许保存在服务端代理里，客户端不内置、不读取、也不记录任何密钥。
- * 代理地址为空时代表后端还没准备好，调用会直接返回维护提示。
+ * 请求发往 Norx AI 网关，密钥在构建时注入（`AX_AI_KEY`），不在运行时读取，
+ * 也不会写进日志：出错时只记录异常类型。
  */
 object AxAiClient {
     private const val TAG = "AxAiClient"
-    private const val PROXY_URL = ""
+    private const val ENDPOINT = "https://api.dinonic.web.id/ai/gpt"
+
+    /** 网关当前使用的模型，仅用于界面展示 */
+    const val MODEL_NAME = "Nemotron 3 Ultra"
 
     /**
      * 提示词上限。接口走 URL 查询参数，太长会被网关拒绝（一般限制 8KB 请求行）
@@ -55,26 +59,25 @@ object AxAiClient {
     }
 
     private data class ApiResponse(
-        val statusCode: Int?,
         val status: Boolean?,
-        val msg: String?,
-        val result: ApiPayload?
-    )
-
-    private data class ApiPayload(
-        val model: String?,
-        val text: String?
+        val result: String?,
+        val error: String?,
+        val msg: String?
     )
 
     suspend fun ask(prompt: String): AiResult = withContext(Dispatchers.IO) {
-        if (!AiAssistant.isAvailable() || PROXY_URL.isBlank()) return@withContext AiResult.Maintenance
+        if (!AiAssistant.isAvailable()) return@withContext AiResult.Maintenance
+
+        val key = BuildKeys.AX_AI_KEY
+        if (key.isBlank()) return@withContext AiResult.Failure("Kunci API belum dipasang di build ini")
 
         val trimmed = prompt.trim().take(MAX_PROMPT_CHARS)
         if (trimmed.isBlank()) return@withContext AiResult.Failure("Pertanyaan masih kosong")
 
         runCatching {
-            val body = GLOBAL_CLIENT.get(PROXY_URL) {
+            val body = GLOBAL_CLIENT.get(ENDPOINT) {
                 parameter("prompt", trimmed)
+                parameter("apikey", key)
                 timeout { requestTimeoutMillis = 120_000 }
             }.bodyAsText()
             parse(body)
@@ -89,19 +92,28 @@ object AxAiClient {
         val parsed = runCatching { gson.fromJson(body, ApiResponse::class.java) }.getOrNull()
             ?: return AiResult.Failure("Jawaban AI tidak bisa dibaca")
         if (parsed.status == false) {
-            return AiResult.Failure(parsed.msg ?: "AI gagal menjawab")
+            val reason = parsed.error ?: parsed.msg
+            return AiResult.Failure(
+                when {
+                    reason.isNullOrBlank() -> "AI gagal menjawab"
+                    reason.contains("API key", ignoreCase = true) ->
+                        "Kunci API AI ditolak, hubungi pembuat build"
+                    else -> reason
+                }
+            )
         }
-        val text = parsed.result?.text?.trim().orEmpty()
+        val text = parsed.result?.trim().orEmpty()
         return if (text.isBlank()) {
-            AiResult.Failure(parsed.msg ?: "AI mengembalikan jawaban kosong")
+            AiResult.Failure(parsed.error ?: parsed.msg ?: "AI mengembalikan jawaban kosong")
         } else {
-            AiResult.Success(text, parsed.result?.model ?: "GPT-5 Nano")
+            AiResult.Success(text, MODEL_NAME)
         }
     }
 
     private fun describeFailure(throwable: Throwable): String = when {
         throwable is ClientRequestException -> when (throwable.response.status.value) {
-            401, 403 -> "Server AI menolak permintaan, coba lagi nanti"
+            401, 403 -> "Kunci API AI ditolak, hubungi pembuat build"
+            429 -> "Terlalu banyak permintaan, tunggu sebentar lalu coba lagi"
             404 -> "Endpoint AI tidak ditemukan"
             414 -> "Pertanyaan terlalu panjang, coba lebih singkat"
             else -> "Server AI menolak permintaan (HTTP ${throwable.response.status.value})"

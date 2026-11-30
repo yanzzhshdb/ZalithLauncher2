@@ -143,7 +143,7 @@ import com.movtery.zalithlauncher.ui.components.IconTextButton
 import com.movtery.zalithlauncher.ui.components.ImePanContainer
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.OwnOutlinedTextField
-import com.movtery.zalithlauncher.ui.components.PetModelView
+import com.movtery.zalithlauncher.ui.components.PetSulkPreview
 import com.movtery.zalithlauncher.ui.components.PositionButton
 import com.movtery.zalithlauncher.ui.components.PositionFilledTonalButton
 import com.movtery.zalithlauncher.ui.components.RadioCard
@@ -1533,12 +1533,12 @@ fun ChangeSkinDialog(
                                 .background(itemColor(false)),
                             contentAlignment = Alignment.Center
                         ) {
-                            PetModelView(
+                            PetSulkPreview(
                                 modifier = Modifier.fillMaxSize(),
                                 skin = previewSkin,
                                 cape = previewCape,
                                 arm = previewArm,
-                                animation = PetAnimation.Walking,
+                                idleAnimation = PetAnimation.Walking,
                                 animationSpeed = 0.8f,
                                 gazeEnabled = false
                             )

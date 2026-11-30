@@ -3554,5 +3554,19 @@
     <string name="tools_notes_edit">Edit note</string>
     <string name="tools_notes_edit_title">Note for %1$s</string>
     <string name="tools_notes_saved">Note saved</string>
+    <string name="skin_sulk_1">Hmph! Stop poking me\u2026</string>
+    <string name="skin_sulk_2">I\'m sulking now. Don\'t talk to me.</string>
+    <string name="skin_sulk_3">Touch me one more time and I\'m telling the creeper.</string>
+    <string name="skin_sulk_4">Fine! I\'ll just stand here with my back to you.</string>
+    <string name="ai_chip_mods_title">Mod conflicts</string>
+    <string name="ai_chip_mods">My game crashes on startup, I suspect a mod conflict. How do I find the broken mod?</string>
+    <string name="ai_chip_renderer_title">Renderer</string>
+    <string name="ai_chip_renderer">Which renderer should I pick for my device, and what do I do when the game shows a black screen?</string>
+    <string name="ai_suggestions_title">Quick questions</string>
+    <string name="ai_model_chip">Model: %1$s</string>
+    <string name="ai_copy">Copy answer</string>
+    <string name="ai_copied">Copied</string>
+    <string name="ai_key_missing_title">This build has no AI key</string>
+    <string name="ai_key_missing_body">Add the AX_AI_KEY secret in GitHub Actions (Settings → Secrets and variables → Actions), then rebuild. Local builds can also put the key in .ax_ai_key.txt at the project root.</string>
 </resources>
 

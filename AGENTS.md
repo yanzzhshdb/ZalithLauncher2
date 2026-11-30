@@ -189,12 +189,25 @@
   before `mavenCentral()`, because Central regularly answers HTTP 429 to GitHub runners. `build.yml` also
   retries `assemble<Variant>` four times with exponential backoff for the same reason.
 
-## AI assistant is in maintenance (1.7.1)
-- `AiAssistant.MAINTENANCE = true` gates every AI entry point: the settings page shows a maintenance card,
-  the chat panel hides its input, and the crash screen / event screen hide their AI buttons.
-- No API key ships in the client: `AiSettings` has no key field, `clearLegacySecrets()` wipes the old
-  `aiApiKey` MMKV entry, `AxAiClient.PROXY_URL` is empty, and only the exception type is logged. When the
-  assistant comes back, the key must stay on a server-side proxy.
+## AI assistant (2.0.x, live)
+- `AiAssistant.MAINTENANCE = false`; the flag still gates every AI entry point (settings page, chat panel
+  input, crash screen / event screen buttons, the top bar sparkle button in `MainScreen`).
+- `AxAiClient` talks to `https://api.dinonic.web.id/ai/gpt` and sends the key as the `apikey` **query
+  parameter** (header auth answers 403). The response shape is `{ creator, status, result }`.
+- The key is injected at build time: `AX_AI_KEY` buildConfig field from `getKeyFromLocal("AX_AI_KEY",
+  ".ax_ai_key.txt")`. In CI it comes from the `AX_AI_KEY` repository secret (`build.yml` declares it,
+  `push_ci.yml` forwards it, `release_ci.yml` uses `secrets: inherit`). `.ax_ai_key.txt` is gitignored and
+  holds the key for local builds. Never commit the key: the repo is public.
+- When the key is blank, `AxAiClient.ask` returns a friendly failure and `AiAssistantScreen` shows an
+  `ai_key_missing_*` card instead of failing silently.
+- The chat panel exposes quick suggestions (`ai_chip_mods*`, `ai_chip_renderer*`), a per-answer copy button
+  and a flat Norx welcome card with the model name (`AxAiClient.MODEL_NAME`).
+
+## 3D skin "sulk" reaction
+- `ui/components/PetSulkPreview.kt` wraps `PetModelView` and is used by the launcher action menu, the
+  account screen and the skin-change dialog. Tapping the model shakes it, turns it 180 degrees away,
+  switches to `PetAnimation.Walking`, and shows a `skin_sulk_1..4` bubble for `SulkDurationMs`.
+- `PetLib` exposes `onTap` on `PetPreview`/`PetModelView`; it fires only when the hit test reports a hit.
 
 ## Norx Tools (2.0.0)
 - New settings page `ui/screens/content/settings/ToolsScreen.kt`, key `NormalNavKey.Settings.Tools`,

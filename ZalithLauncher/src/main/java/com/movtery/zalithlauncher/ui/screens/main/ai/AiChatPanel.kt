@@ -18,14 +18,19 @@
 
 package com.movtery.zalithlauncher.ui.screens.main.ai
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,15 +57,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
-import com.movtery.zalithlauncher.ai.AiAssistant
 import com.movtery.zalithlauncher.ai.AiChatSession
 import com.movtery.zalithlauncher.ai.AiContextBuilder
 import com.movtery.zalithlauncher.ai.AiMessage
 import com.movtery.zalithlauncher.ai.AiSettings
+import com.movtery.zalithlauncher.ai.AxAiClient
+import com.movtery.zalithlauncher.ui.theme.NorxAccentStripe
+import com.movtery.zalithlauncher.ui.theme.NorxTokens
+import com.movtery.zalithlauncher.ui.theme.norxCardBorder
+import com.movtery.zalithlauncher.ui.theme.norxPanelColor
+import com.movtery.zalithlauncher.ui.theme.onCardColor
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -93,6 +107,8 @@ fun AiChatPanel(
         resolvedVersion?.let { AiContextBuilder.listMods(it).size } ?: 0
     }
     val fpsPrompt = stringResource(R.string.ai_chip_fps)
+    val modPrompt = stringResource(R.string.ai_chip_mods)
+    val rendererPrompt = stringResource(R.string.ai_chip_renderer)
 
     LaunchedEffect(busy) { onBusyChanged(busy) }
 
@@ -120,6 +136,15 @@ fun AiChatPanel(
         }
     }
 
+    fun analyzeCrash() {
+        scope.launch {
+            AiChatSession.analyzeCrash(
+                versionName = versionName,
+                logFile = resolvedVersion?.getLatestLog()
+            )
+        }
+    }
+
     fun submit(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || busy) return
@@ -142,15 +167,23 @@ fun AiChatPanel(
             contentPadding = PaddingValues(all = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (!AiAssistant.isAvailable()) {
-                item { MaintenanceCard() }
-            }
-
             if (messages.isEmpty()) {
                 item {
                     WelcomeCard(
                         versionName = resolvedVersion?.getVersionName(),
                         modsCount = modsCount
+                    )
+                }
+                item {
+                    SuggestionRow(
+                        onPick = { suggestion ->
+                            when (suggestion) {
+                                Suggestion.Crash -> analyzeCrash()
+                                Suggestion.Lag -> submit(fpsPrompt)
+                                Suggestion.Mods -> submit(modPrompt)
+                                Suggestion.Renderer -> submit(rendererPrompt)
+                            }
+                        }
                     )
                 }
             }
@@ -160,20 +193,7 @@ fun AiChatPanel(
             }
 
             if (busy) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Text(
-                            text = stringResource(R.string.ai_thinking),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                item { ThinkingRow() }
             }
         }
 
@@ -185,18 +205,6 @@ fun AiChatPanel(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (!AiAssistant.isAvailable()) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 10.dp),
-                    text = stringResource(R.string.ai_maintenance_short),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                return@Column
-            }
-
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(
                     selected = includeContext,
@@ -204,6 +212,7 @@ fun AiChatPanel(
                         includeContext = !includeContext
                         AiSettings.includeMods.save(includeContext)
                     },
+                    shape = RoundedCornerShape(NorxTokens.ChipCorner),
                     label = {
                         Text(
                             text = stringResource(R.string.ai_context_chip),
@@ -213,14 +222,8 @@ fun AiChatPanel(
                 )
                 FilterChip(
                     selected = false,
-                    onClick = {
-                        scope.launch {
-                            AiChatSession.analyzeCrash(
-                                versionName = versionName,
-                                logFile = resolvedVersion?.getLatestLog()
-                            )
-                        }
-                    },
+                    onClick = { analyzeCrash() },
+                    shape = RoundedCornerShape(NorxTokens.ChipCorner),
                     label = {
                         Text(
                             text = stringResource(R.string.ai_chip_crash),
@@ -231,6 +234,7 @@ fun AiChatPanel(
                 FilterChip(
                     selected = false,
                     onClick = { submit(fpsPrompt) },
+                    shape = RoundedCornerShape(NorxTokens.ChipCorner),
                     label = {
                         Text(
                             text = stringResource(R.string.ai_chip_fps_title),
@@ -256,7 +260,7 @@ fun AiChatPanel(
                         )
                     },
                     maxLines = 4,
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(NorxTokens.FieldCorner)
                 )
                 IconButton(
                     onClick = { submit(input) },
@@ -272,27 +276,59 @@ fun AiChatPanel(
     }
 }
 
+/** 空会话时给出的快捷提问 */
+private enum class Suggestion { Crash, Lag, Mods, Renderer }
+
 @Composable
-private fun MaintenanceCard() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.secondaryContainer
-    ) {
-        Column(
-            modifier = Modifier.padding(all = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.ai_maintenance_title),
-                style = MaterialTheme.typography.titleSmall
-            )
-            Text(
-                text = stringResource(R.string.ai_maintenance_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
-            )
+private fun SuggestionRow(onPick: (Suggestion) -> Unit) {
+    val chips = listOf(
+        Suggestion.Crash to stringResource(R.string.ai_chip_crash),
+        Suggestion.Lag to stringResource(R.string.ai_chip_fps_title),
+        Suggestion.Mods to stringResource(R.string.ai_chip_mods_title),
+        Suggestion.Renderer to stringResource(R.string.ai_chip_renderer_title)
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = stringResource(R.string.ai_suggestions_title),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            chips.forEach { (suggestion, label) ->
+                Surface(
+                    onClick = { onPick(suggestion) },
+                    shape = RoundedCornerShape(NorxTokens.ChipCorner),
+                    color = norxPanelColor(elevated = true),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    border = norxCardBorder()
+                ) {
+                    Text(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun ThinkingRow() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+        Text(
+            text = stringResource(R.string.ai_thinking),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -300,28 +336,38 @@ private fun MaintenanceCard() {
 private fun WelcomeCard(versionName: String?, modsCount: Int) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = RoundedCornerShape(NorxTokens.CardCorner),
+        color = norxPanelColor(elevated = true),
+        contentColor = onCardColor(),
+        border = norxCardBorder()
     ) {
-        Column(
-            modifier = Modifier.padding(all = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.ai_welcome_title),
-                style = MaterialTheme.typography.titleSmall
-            )
-            Text(
-                text = stringResource(R.string.ai_welcome_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (versionName != null) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            NorxAccentStripe(modifier = Modifier.fillMaxHeight())
+            Column(
+                modifier = Modifier.padding(all = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
-                    text = stringResource(R.string.ai_context_info, versionName, modsCount),
+                    text = stringResource(R.string.ai_welcome_title),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = stringResource(R.string.ai_welcome_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(R.string.ai_model_chip, AxAiClient.MODEL_NAME),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
+                if (versionName != null) {
+                    Text(
+                        text = stringResource(R.string.ai_context_info, versionName, modsCount),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -331,40 +377,84 @@ private fun WelcomeCard(versionName: String?, modsCount: Int) {
 private fun MessageBubble(message: AiMessage) {
     val isUser = message.role == AiMessage.Role.USER
     val isSystem = message.role == AiMessage.Role.SYSTEM
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(message.timestamp) { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1400)
+            copied = false
+        }
+    }
 
     val container = when {
         isSystem -> MaterialTheme.colorScheme.secondaryContainer
         message.isError -> MaterialTheme.colorScheme.errorContainer
-        isUser -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+        isUser -> MaterialTheme.colorScheme.primary
+        else -> norxPanelColor(elevated = true)
     }
     val content = when {
         isSystem -> MaterialTheme.colorScheme.onSecondaryContainer
         message.isError -> MaterialTheme.colorScheme.onErrorContainer
-        isUser -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurface
+        isUser -> MaterialTheme.colorScheme.onPrimary
+        else -> onCardColor()
     }
 
-    Box(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart
+        horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 340.dp),
             shape = RoundedCornerShape(
-                topStart = 16.dp,
-                topEnd = 16.dp,
-                bottomStart = if (isUser) 16.dp else 4.dp,
-                bottomEnd = if (isUser) 4.dp else 16.dp
+                topStart = NorxTokens.CardCorner,
+                topEnd = NorxTokens.CardCorner,
+                bottomStart = if (isUser) NorxTokens.CardCorner else 4.dp,
+                bottomEnd = if (isUser) 4.dp else NorxTokens.CardCorner
             ),
             color = container,
-            contentColor = content
+            contentColor = content,
+            border = if (isUser || isSystem || message.isError) null else norxCardBorder()
         ) {
             Text(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 text = message.text,
                 style = MaterialTheme.typography.bodySmall
             )
+        }
+
+        AnimatedVisibility(
+            visible = message.role == AiMessage.Role.ASSISTANT && !message.isError,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    modifier = Modifier.size(30.dp),
+                    onClick = {
+                        clipboard.setText(AnnotatedString(message.text))
+                        copied = true
+                    }
+                ) {
+                    Icon(
+                        modifier = Modifier.size(15.dp),
+                        painter = painterResource(
+                            if (copied) R.drawable.ic_check else R.drawable.ic_content_copy_filled
+                        ),
+                        contentDescription = stringResource(
+                            if (copied) R.string.ai_copied else R.string.ai_copy
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (copied) {
+                    Text(
+                        text = stringResource(R.string.ai_copied),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }

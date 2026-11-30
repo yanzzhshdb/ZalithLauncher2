@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -84,6 +85,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.ai.AiAssistant
+import com.movtery.zalithlauncher.ai.AiContextBuilder
 import com.movtery.zalithlauncher.community.CommunityAvailability
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.version.installed.Version
@@ -336,6 +339,7 @@ private fun <E: TitledNavKey> TopBar(
     changeExpandedState: () -> Unit,
 ) {
     val festivals = LocalFestivals.current
+    val context = LocalContext.current
 
     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
     val inDownloadScreen = mainScreenKey is NestedNavKey.Download
@@ -525,6 +529,20 @@ private fun <E: TitledNavKey> TopBar(
                         if (!inDownloadScreen) toDownloadScreen()
                     },
                 )
+
+                if (AiAssistant.isAvailable()) {
+                    TopBarRailItem(
+                        selected = false,
+                        painter = painterResource(R.drawable.ic_norx_ai),
+                        text = stringResource(R.string.ai_assistant_title),
+                        onClick = {
+                            showAiChat(
+                                context = context,
+                                versionName = AiContextBuilder.resolveVersion()?.getVersionName()
+                            )
+                        },
+                    )
+                }
 
                 TopBarRailItem(
                     selected = inSettingsScreen,

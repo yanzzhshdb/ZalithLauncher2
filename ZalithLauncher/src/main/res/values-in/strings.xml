@@ -1926,5 +1926,19 @@
     <string name="tools_notes_edit">Ubah catatan</string>
     <string name="tools_notes_edit_title">Catatan untuk %1$s</string>
     <string name="tools_notes_saved">Catatan disimpan</string>
+    <string name="skin_sulk_1">Hmph! Jangan dipencet-pencet terus\u2026</string>
+    <string name="skin_sulk_2">Aku ngambek sekarang. Jangan diajak ngomong dulu.</string>
+    <string name="skin_sulk_3">Sekali lagi dipencet, aku laporin ke creeper.</string>
+    <string name="skin_sulk_4">Yaudah! Aku berdiri membelakangi kamu aja.</string>
+    <string name="ai_chip_mods_title">Mod bentrok</string>
+    <string name="ai_chip_mods">Game saya crash waktu dibuka, kayaknya ada mod yang bentrok. Gimana cara nemuin mod yang rusak?</string>
+    <string name="ai_chip_renderer_title">Renderer</string>
+    <string name="ai_chip_renderer">Renderer mana yang cocok buat HP saya, dan kalau layarnya hitam harus ngapain?</string>
+    <string name="ai_suggestions_title">Pertanyaan cepat</string>
+    <string name="ai_model_chip">Model: %1$s</string>
+    <string name="ai_copy">Salin jawaban</string>
+    <string name="ai_copied">Tersalin</string>
+    <string name="ai_key_missing_title">Build ini belum punya kunci AI</string>
+    <string name="ai_key_missing_body">Tambahkan secret AX_AI_KEY di GitHub Actions (Settings → Secrets and variables → Actions), lalu build ulang. Build lokal juga bisa menaruh kunci di file .ax_ai_key.txt di root proyek.</string>
 </resources>
 

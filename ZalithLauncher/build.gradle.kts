@@ -418,6 +418,7 @@ buildKeys {
     string("LAUNCHER_SHORT_NAME", launcherShortName, true)
     string("URL_HOME", launcherUrl, true)
     string("CURSEFORGE_API", getKeyFromLocal("CURSEFORGE_API_KEY", ".curseforge_api.txt", defaultCurseForgeApiKey), true)
+    string("AX_AI_KEY", getKeyFromLocal("AX_AI_KEY", ".ax_ai_key.txt"), true)
     string("BUILD_ARCH", projectArch)
 }
 

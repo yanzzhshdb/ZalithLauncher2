@@ -29,6 +29,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -53,6 +54,7 @@ enum class PetTapReaction {
  *
  * @param tapReaction 点按模型命中时的反馈形式
  * @param dragYaw 是否响应拖拽旋转偏航
+ * @param onTap 点按命中模型时的回调，在触发内置反馈之后调用
  */
 @Composable
 fun PetPreview(
@@ -60,9 +62,11 @@ fun PetPreview(
     modifier: Modifier = Modifier,
     tapReaction: PetTapReaction = PetTapReaction.Squash,
     dragYaw: Boolean = true,
+    onTap: (() -> Unit)? = null,
 ) {
+    val currentOnTap by rememberUpdatedState(onTap)
     val gestureModifier = Modifier.let {
-        if (tapReaction != PetTapReaction.None) it.then(Modifier.pointerInput(controller, tapReaction) {
+        if (tapReaction != PetTapReaction.None || onTap != null) it.then(Modifier.pointerInput(controller, tapReaction, onTap != null) {
             detectTapGestures(
                 onPress = { offset ->
                     if (size.width > 0 && size.height > 0) {
@@ -76,6 +80,7 @@ fun PetPreview(
                                     PetTapReaction.Interact -> controller.playInteract()
                                     PetTapReaction.None -> Unit
                                 }
+                                currentOnTap?.invoke()
                             }
                         }
                     }

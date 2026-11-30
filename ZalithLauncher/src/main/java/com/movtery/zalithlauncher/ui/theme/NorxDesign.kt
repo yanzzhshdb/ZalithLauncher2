@@ -43,6 +43,8 @@ object NorxTokens {
     val CardCorner = 16.dp
     /** 小控件（标签、徽章）圆角 */
     val ChipCorner = 10.dp
+    /** 输入框圆角 */
+    val FieldCorner = 14.dp
     /** 设置分组卡片圆角 */
     val GroupCorner = 18.dp
     /** 分组内部卡片圆角 */

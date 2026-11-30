@@ -21,11 +21,11 @@ package com.movtery.zalithlauncher.ai
 /**
  * 内置 AI 助手的开关
  *
- * 维护期间客户端不发送任何请求，也不保存任何密钥：真正的密钥只能放在服务端代理里。
+ * 关闭时客户端不发送任何请求；密钥在构建时注入，运行时既不读取也不写入。
  */
 object AiAssistant {
-    /** 维护开关，服务端准备就绪后再打开 */
-    private const val MAINTENANCE = true
+    /** 维护开关，服务端不可用时可临时关闭所有 AI 入口 */
+    private const val MAINTENANCE = false
 
     /** 供非 UI 层复用的提示文本 */
     const val MAINTENANCE_MESSAGE =

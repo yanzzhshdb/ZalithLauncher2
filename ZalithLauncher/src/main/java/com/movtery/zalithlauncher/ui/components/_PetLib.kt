@@ -75,6 +75,7 @@ private fun Context.loadDefaultSkin(arm: ArmModel?): ByteArray = if (arm == ArmM
  * @param dragYaw 是否响应拖拽旋转偏航
  * @param gazeEnabled 是否跟随 Activity 全局鼠标位置（窗口坐标）；
  * 独立窗口中的预览与事件泵不同坐标系，应传 false
+ * @param onTap 点按命中模型时的回调
  */
 @Composable
 fun PetModelView(
@@ -88,6 +89,7 @@ fun PetModelView(
     tapReaction: PetTapReaction = PetTapReaction.Squash,
     dragYaw: Boolean = true,
     gazeEnabled: Boolean = true,
+    onTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val petController = remember {
@@ -140,6 +142,7 @@ fun PetModelView(
         controller = petController,
         modifier = modifier.onGloballyPositioned { previewBounds = it.boundsInWindow() },
         tapReaction = tapReaction,
-        dragYaw = dragYaw
+        dragYaw = dragYaw,
+        onTap = onTap
     )
 }

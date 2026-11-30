@@ -13,6 +13,7 @@ local.properties
 .store_password.txt
 .key_password.txt
 .curseforge_api.txt
+.ax_ai_key.txt
 LWJGL/build/
 LWJGL/*/build/
 
