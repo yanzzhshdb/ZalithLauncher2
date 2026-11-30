@@ -22,7 +22,7 @@ import com.google.gson.Gson
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.path.GLOBAL_CLIENT
 import com.movtery.zalithlauncher.utils.logging.Logger
-import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -46,9 +46,9 @@ object AxAiClient {
     const val MODEL_NAME = "Nemotron 3 Ultra"
 
     /**
-     * 提示词上限。接口走 URL 查询参数，太长会被网关拒绝（一般限制 8KB 请求行）
+     * 提示词上限。接口走 URL 查询参数，网关对超长请求会直接拒绝
      */
-    const val MAX_PROMPT_CHARS = 2400
+    const val MAX_PROMPT_CHARS = 1600
 
     private val gson = Gson()
 
@@ -110,13 +110,25 @@ object AxAiClient {
         }
     }
 
-    private fun describeFailure(throwable: Throwable): String = when {
-        throwable is ClientRequestException -> when (throwable.response.status.value) {
-            401, 403 -> "Kunci API AI ditolak, hubungi pembuat build"
-            429 -> "Terlalu banyak permintaan, tunggu sebentar lalu coba lagi"
-            404 -> "Endpoint AI tidak ditemukan"
-            414 -> "Pertanyaan terlalu panjang, coba lebih singkat"
-            else -> "Server AI menolak permintaan (HTTP ${throwable.response.status.value})"
+    private suspend fun describeFailure(throwable: Throwable): String = when {
+        throwable is ResponseException -> {
+            val status = throwable.response.status.value
+            // 网关会把上游模型的失败原因放在 error 字段里
+            val gatewayError = runCatching {
+                gson.fromJson(throwable.response.bodyAsText(), ApiResponse::class.java)
+                    ?.let { it.error ?: it.msg }
+            }.getOrNull()
+            val keyRejected = status == 401 || (
+                status == 403 && gatewayError?.contains("api key", ignoreCase = true) == true
+            )
+            when {
+                keyRejected -> "Kunci API AI ditolak, hubungi pembuat build"
+                status == 429 -> "Terlalu banyak permintaan, tunggu sebentar lalu coba lagi"
+                status == 404 -> "Endpoint AI tidak ditemukan"
+                status == 414 -> "Pertanyaan terlalu panjang, coba lebih singkat"
+                status in 500..599 -> gatewayError ?: "Server AI sedang bermasalah, coba lagi nanti"
+                else -> gatewayError ?: "Permintaan ditolak server AI (HTTP $status)"
+            }
         }
         throwable is SocketTimeoutException -> "AI terlalu lama menjawab, coba lagi"
         throwable is UnknownHostException -> "Tidak ada koneksi internet"

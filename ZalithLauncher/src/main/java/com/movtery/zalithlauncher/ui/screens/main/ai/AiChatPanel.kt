@@ -276,6 +276,14 @@ fun AiChatPanel(
     }
 }
 
+/** 去掉 Markdown 记号，模型返回的星号与井号在纯文本气泡里只会碍眼 */
+private fun String.toReadableText(): String = this
+    .replace(Regex("\\*\\*(.+?)\\*\\*")) { it.groupValues[1] }
+    .replace(Regex("__(.+?)__")) { it.groupValues[1] }
+    .replace(Regex("`([^`]+)`")) { it.groupValues[1] }
+    .replace(Regex("(?m)^#{1,6}\\s*"), "")
+    .replace(Regex("(?m)^\\s*[-*]\\s+"), "\u2022 ")
+
 /** 空会话时给出的快捷提问 */
 private enum class Suggestion { Crash, Lag, Mods, Renderer }
 
@@ -418,7 +426,11 @@ private fun MessageBubble(message: AiMessage) {
         ) {
             Text(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                text = message.text,
+                text = if (message.role == AiMessage.Role.ASSISTANT && !message.isError) {
+                    message.text.toReadableText()
+                } else {
+                    message.text
+                },
                 style = MaterialTheme.typography.bodySmall
             )
         }
